@@ -13,9 +13,11 @@ import { ThemeManager } from "./ThemeManager.js";
 import { ThemeUIController } from "./ThemeUIController.js";
 import { ThemeToggleManager } from "./ThemeToggleManager.js";
 import { BookmarkManager } from "./BookmarkManager.js";
+import { FragmentManager } from "./FragmentManager.js";
+import { PresenterManager, copyOf } from "./PresenterManager.js";
 
 /**
- * @typedef {{ containerSelector: string; slideBreakers: string; excludeElements: string; includeStarlight: boolean; contentFilter: string; slideTitle: string; standalone: boolean; exitUrl: string }} SlideViewerConfig
+ * @typedef {{ containerSelector: string; slideBreakers: string; excludeElements: string; includeStarlight: boolean; contentFilter: string; slideTitle: string; standalone: boolean; exitUrl: string; preSplit: boolean; overview: boolean; hash: boolean; startSlide: number; hostMessages: boolean }} SlideViewerConfig
  */
 
 export class SlideViewer {
@@ -85,7 +87,32 @@ export class SlideViewer {
       // to exitUrl instead of hiding the viewer.
       standalone: this.modal?.dataset.standalone === "true",
       exitUrl: this.modal?.dataset.exitUrl || "",
+      // Pre-split decks (`data-slides="sections"`): each direct
+      // `<section class="fb-slide">` child of the container is one slide,
+      // kept whole with its attributes (such as `data-md-start`).
+      preSplit: this.modal?.dataset.slides === "sections",
+      // `data-overview="false"` leaves out the generated overview slide,
+      // so slide indices match the sections.
+      overview: this.modal?.dataset.overview !== "false",
+      // `data-hash="true"` keeps the place in the address as `#/N` or
+      // `#/N.F` (slide and fragment, from 1), read again on open.
+      hash: this.modal?.dataset.hash === "true",
+      // `data-start-slide`: the slide (from 1) to open on when the address
+      // names none.
+      startSlide: Math.max(1, parseInt(this.modal?.dataset.startSlide || "1", 10) || 1),
+      // `data-host-messages="true"`: in a frame, take commands from the
+      // parent window and tell it of every move (see `bindHostMessages`).
+      hostMessages: this.modal?.dataset.hostMessages === "true",
     };
+    // The presenter window (`#presenter`) keeps its address as it is.
+    if (this.config.preSplit && window.location.hash === "#presenter") {
+      this.config.hash = false;
+    }
+
+    /** @type {number} The fragment shown on the current slide, 0 for none. */
+    this.currentFragment = 0;
+    /** @type {boolean} Every fragment is shown, as in an editor preview. */
+    this.revealingAll = false;
 
     // Validate and normalize configuration
     this.validateConfig();
@@ -170,6 +197,12 @@ export class SlideViewer {
     this.themeToggleManager = null;
     /** @type {BookmarkManager | null} */
     this.bookmarkManager = null;
+    /** @type {FragmentManager | null} */
+    this.fragmentManager = null;
+    /** @type {PresenterManager | null} */
+    this.presenterManager = null;
+    /** @type {HTMLElement | null} The strip of the slide's notes, `n`. */
+    this.notesStrip = null;
 
     // Backward compatibility properties
     /** @type {HTMLElement | null} */
@@ -587,6 +620,21 @@ export class SlideViewer {
     this.themeUIController = new ThemeUIController(this);
     this.themeToggleManager = new ThemeToggleManager();
     this.bookmarkManager = new BookmarkManager(this);
+    this.fragmentManager = new FragmentManager(this);
+    this.presenterManager = new PresenterManager(this);
+
+    // A deck in its course's colours has no theme picker or light/dark
+    // toggle (`data-theme="sarde"`).
+    if (this.themeManager.locked) {
+      this.modal
+        .querySelectorAll(
+          ".fb-slide__theme-selector, #slide-independent-theme-toggle, #slide-independent-theme-toggle-mobile"
+        )
+        .forEach((control) => {
+          /** @type {HTMLElement} */ (control).hidden = true;
+          /** @type {HTMLElement} */ (control).style.display = "none";
+        });
+    }
 
     // Expose manager properties for backward compatibility
     this.tocSidebar = this.tocManager.tocSidebar;
@@ -596,11 +644,26 @@ export class SlideViewer {
     this.slideCounterMobile = this.mobileManager.slideCounterMobile;
 
 
+    // The deck runs in the direction of its content: the closest `dir`
+    // around the container, else the page's. The modal is moved to
+    // `<body>` on open, so it carries its own.
+    const source = this.findArticleContent();
+    const dirHolder = source?.closest("[dir]") || document.documentElement;
+    this.modal.setAttribute("dir", dirHolder.getAttribute("dir") === "rtl" ? "rtl" : "ltr");
+
     // Parse slides and setup everything
     this.parseSlides();
     this.bindEvents();
     this.setupAccessibility();
     this.setupNavAutoHide();
+    this.bindHostMessages();
+    if (this.config.hash) {
+      // Typing another `#/N` in the address moves the deck there.
+      window.addEventListener("hashchange", () => {
+        const place = this.placeFromHash();
+        if (place) this.goTo(place.slide, place.fragment);
+      });
+    }
 
     // Hide start button if no slides found
     if (this.slides.length === 0 && this.startBtn) {
@@ -689,6 +752,39 @@ export class SlideViewer {
 
     const content = this.cleanContentClone(articleContent);
 
+    if (this.config.preSplit) {
+      this.slides = Array.from(content.children).filter(
+        (child) => child.tagName === "SECTION" && child.classList.contains("fb-slide")
+      );
+    } else {
+      this.splitSlides(content);
+    }
+
+    // Create and insert preview slide as the first slide.
+    if (this.slides.length > 0 && this.config.overview) {
+      const previewSlide = this.thumbnailManager.createPreviewSlide(this.config.slideTitle);
+      this.slides.unshift(previewSlide);
+    }
+
+    this.fragmentManager.measure();
+    this.buildSlideTextCache();
+
+    this.totalSlidesEl.textContent = this.slides.length.toString();
+    this.mobileManager.updateMobileElements();
+
+    // Update input max values.
+    this.slideInput.setAttribute("max", this.slides.length.toString());
+    this.gotoInput.setAttribute("max", this.slides.length.toString());
+
+    this.tocManager.createTableOfContents();
+  }
+
+  /**
+   * Cut `content` into slides at the configured break elements.
+   * @param {Element} content - The cleaned clone of the article content.
+   * @returns {void}
+   */
+  splitSlides(content) {
     const slideBreakElements = /** @type {Element} */ (content).querySelectorAll(
       this.config.slideBreakers
     );
@@ -757,23 +853,6 @@ export class SlideViewer {
         }
       }
     }
-
-    // Create and insert preview slide as the first slide.
-    if (this.slides.length > 0) {
-      const previewSlide = this.thumbnailManager.createPreviewSlide(this.config.slideTitle);
-      this.slides.unshift(previewSlide);
-    }
-
-    this.buildSlideTextCache();
-
-    this.totalSlidesEl.textContent = this.slides.length.toString();
-    this.mobileManager.updateMobileElements();
-
-    // Update input max values.
-    this.slideInput.setAttribute("max", this.slides.length.toString());
-    this.gotoInput.setAttribute("max", this.slides.length.toString());
-
-    this.tocManager.createTableOfContents();
   }
 
   /**
@@ -782,7 +861,13 @@ export class SlideViewer {
    * @returns {void}
    */
   buildSlideTextCache() {
-    this.slideTextCache = this.slides.map((slide) => {
+    this.slideTextCache = this.slides.map((source) => {
+      // Speaker notes are not part of what the audience can search.
+      let slide = source;
+      if (source.querySelector(".fb-slide__notes")) {
+        slide = /** @type {Element} */ (source.cloneNode(true));
+        slide.querySelectorAll(".fb-slide__notes").forEach((note) => note.remove());
+      }
       const text = (slide.textContent || "").trim();
       const heading = slide.querySelector("h1, h2, h3, h4, h5, h6");
       const headingText = heading ? heading.textContent.trim() : "";
@@ -813,11 +898,13 @@ export class SlideViewer {
   /**
    * Navigate to a specific slide by index.
    * @param {number} index - The 0-based slide index.
+   * @param {number} [fragment=0] - The fragment to show, 0 for none.
    * @returns {void}
    */
-  goToSlide(index) {
+  goToSlide(index, fragment = 0) {
     if (index >= 0 && index < this.slides.length) {
       this.currentSlide = index;
+      this.currentFragment = fragment;
       this.showSlide(index);
       this.tocManager.updateTocSelection();
       this.updateProgress();
@@ -847,8 +934,9 @@ export class SlideViewer {
             : 0;
       }
     } else {
-      // For slide mode, calculate based on current slide.
-      progress = ((this.currentSlide + 1) / this.slides.length) * 100;
+      // For slide mode, count every step: each slide and its fragments.
+      const steps = this.fragmentManager.progress();
+      progress = (steps.at / steps.total) * 100;
     }
 
     const progressValue = Math.min(100, Math.max(0, progress));
@@ -923,7 +1011,7 @@ export class SlideViewer {
     // Show navigation on keyboard navigation
     document.addEventListener("keydown", (event) => {
       if (!this.modal.classList.contains("hidden")) {
-        if (["ArrowLeft", "ArrowRight", "PageUp", "PageDown", "Home", "End"].includes(event.key)) {
+        if (["ArrowLeft", "ArrowRight", "PageUp", "PageDown", "Home", "End", " "].includes(event.key)) {
           this.showNavigation();
         }
       }
@@ -963,14 +1051,14 @@ export class SlideViewer {
       // console.log("Prev button clicked");
       event.preventDefault();
       event.stopPropagation();
-      this.previousSlide();
+      this.retreat();
     });
 
     this.nextBtn.addEventListener("click", (event) => {
       // console.log("Next button clicked");
       event.preventDefault();
       event.stopPropagation();
-      this.nextSlide();
+      this.advance();
     });
 
 
@@ -1051,17 +1139,41 @@ export class SlideViewer {
             this.handleEscape(event);
             break;
           case "ArrowLeft":
+          case "ArrowRight":
           case "PageUp":
+          case "PageDown":
+          case "Backspace":
+          case " ":
+          case "Enter":
             if (this.gotoModal.classList.contains("hidden")) {
+              const forward = this.isForwardKey(event.key);
+              if (forward === null || this.isActivationKeyOnControl(event)) break;
               event.preventDefault();
-              this.previousSlide();
+              if (forward) {
+                this.advance();
+              } else {
+                this.retreat();
+              }
             }
             break;
-          case "ArrowRight":
-          case "PageDown":
-            if (this.gotoModal.classList.contains("hidden")) {
+          case "p":
+          case "P":
+            if (
+              this.gotoModal.classList.contains("hidden") &&
+              this.searchManager.searchModal.classList.contains("hidden")
+            ) {
               event.preventDefault();
-              this.nextSlide();
+              this.presenterManager.open();
+            }
+            break;
+          case "n":
+          case "N":
+            if (
+              this.gotoModal.classList.contains("hidden") &&
+              this.searchManager.searchModal.classList.contains("hidden")
+            ) {
+              event.preventDefault();
+              this.toggleNotes();
             }
             break;
           case "g":
@@ -1288,7 +1400,9 @@ export class SlideViewer {
     // Store the currently focused element to restore later.
     this.previousActiveElement = document.activeElement;
 
-    this.currentSlide = 0;
+    const start = this.startPlace();
+    this.currentSlide = start.slide;
+    this.currentFragment = start.fragment;
     // Ensure modal is properly positioned.
     if (this.modal.parentNode !== document.body) {
       document.body.appendChild(this.modal);
@@ -1306,7 +1420,7 @@ export class SlideViewer {
     if (this.isReadingMode) {
       this.readingModeManager.applyReadingMode();
     } else {
-      this.showSlide(0);
+      this.showSlide(this.currentSlide);
     }
 
     this.updateProgress();
@@ -1350,8 +1464,262 @@ export class SlideViewer {
       }
     }, 200);
 
+    // A deck file with nowhere to go back to has no close button.
+    if (this.config.standalone && !this.config.exitUrl) {
+      // The viewer's CSS gives the buttons a display of their own, so
+      // `hidden` alone would not hide them.
+      for (const button of [this.closeBtn, this.mobileManager.closeBtnMobile]) {
+        if (button) {
+          button.hidden = true;
+          button.style.display = "none";
+        }
+      }
+    }
+
     // Announce slideshow opening.
-    this.announceSlideChange(1, this.slides.length);
+    this.announceSlideChange(this.currentSlide + 1, this.slides.length);
+  }
+
+  /**
+   * The place to open on: the address's `#/N.F` when `data-hash` is on and
+   * it names a slide, else `data-start-slide`.
+   * @returns {{slide: number, fragment: number}} 0-based slide, fragment.
+   */
+  startPlace() {
+    const last = this.slides.length - 1;
+    return (
+      this.placeFromHash() || {
+        slide: Math.min(last, this.config.startSlide - 1),
+        fragment: 0,
+      }
+    );
+  }
+
+  /**
+   * The place the address names as `#/N` or `#/N.F`, when `data-hash` is
+   * on; `null` otherwise.
+   * @returns {{slide: number, fragment: number} | null}
+   */
+  placeFromHash() {
+    if (!this.config.hash) return null;
+    const match = /^#\/(\d+)(?:\.(\d+))?$/.exec(window.location.hash);
+    if (!match) return null;
+    return {
+      slide: Math.min(this.slides.length - 1, Math.max(0, parseInt(match[1], 10) - 1)),
+      fragment: match[2] ? parseInt(match[2], 10) : 0,
+    };
+  }
+
+  /**
+   * Where the deck is: the shown slide and fragment, and how many slides.
+   * @returns {{slide: number, fragment: number, slides: number}}
+   */
+  current() {
+    return {
+      slide: this.currentSlide,
+      fragment: this.currentFragment,
+      slides: this.slides.length,
+    };
+  }
+
+  /**
+   * Show slide `slide` (from 0) at fragment `fragment`, for a host page.
+   * @param {number} slide - The 0-based slide index.
+   * @param {number} [fragment=0] - The fragment to show, 0 for none.
+   * @returns {void}
+   */
+  goTo(slide, fragment = 0) {
+    if (slide === this.currentSlide && fragment === this.currentFragment) return;
+    this.goToSlide(slide, fragment);
+  }
+
+  /**
+   * Show every fragment at once, as an editor preview does, or go back to
+   * revealing them one by one.
+   * @param {boolean} on - Whether every fragment shows.
+   * @returns {void}
+   */
+  revealAll(on) {
+    this.revealingAll = on;
+    if (this.modal) {
+      this.modal.toggleAttribute("data-reveal-all", on);
+    }
+    this.fragmentManager?.applyCurrent();
+  }
+
+  /**
+   * Tell listeners where the deck now is: the `slideviewer:slidechange`
+   * event on `document`, the address when `data-hash` is on, and the
+   * parent window when `data-host-messages` is on.
+   * @returns {void}
+   */
+  notifySlideChange() {
+    const place = this.current();
+    const detail = { ...place, fragments: this.fragmentCount(this.currentSlide) };
+    document.dispatchEvent(new CustomEvent("slideviewer:slidechange", { detail }));
+    if (this.config.hash) {
+      const hash =
+        place.fragment > 0
+          ? `#/${place.slide + 1}.${place.fragment}`
+          : `#/${place.slide + 1}`;
+      if (window.location.hash !== hash) {
+        history.replaceState(null, "", hash);
+      }
+    }
+    if (this.config.hostMessages && window.parent !== window) {
+      window.parent.postMessage({ type: "slideviewer:slidechange", ...detail }, "*");
+    }
+    this.presenterManager?.onSlideChange(place);
+  }
+
+  /**
+   * How many fragment steps slide `index` has.
+   * @param {number} index - The 0-based slide index.
+   * @returns {number}
+   */
+  fragmentCount(index) {
+    return this.fragmentManager ? this.fragmentManager.count(index) : 0;
+  }
+
+  /**
+   * Reveal the next fragment of the slide, else go to the next slide.
+   * @returns {void}
+   */
+  advance() {
+    if (this.currentFragment < this.fragmentCount(this.currentSlide)) {
+      this.currentFragment++;
+      this.fragmentManager.applyCurrent();
+      this.updateProgress();
+      this.notifySlideChange();
+    } else {
+      this.nextSlide();
+    }
+  }
+
+  /**
+   * Hide the last fragment shown, else go to the previous slide with all
+   * its fragments shown.
+   * @returns {void}
+   */
+  retreat() {
+    if (this.currentFragment > 0) {
+      this.currentFragment--;
+      this.fragmentManager.applyCurrent();
+      this.updateProgress();
+      this.notifySlideChange();
+    } else if (this.currentSlide > 0) {
+      this.goToSlide(this.currentSlide - 1, this.fragmentCount(this.currentSlide - 1));
+    } else {
+      this.announce("Already at first slide");
+    }
+  }
+
+  /**
+   * Show or hide the strip of the current slide's notes.
+   * @returns {void}
+   */
+  toggleNotes() {
+    if (!this.notesStrip) {
+      this.notesStrip = document.createElement("aside");
+      this.notesStrip.className = "fb-slide__notes-strip";
+      this.notesStrip.setAttribute("aria-label", "Speaker notes");
+      this.notesStrip.hidden = true;
+      this.mainArea?.appendChild(this.notesStrip);
+    }
+    this.notesStrip.hidden = !this.notesStrip.hidden;
+    this.updateNotesStrip();
+  }
+
+  /**
+   * Fill the notes strip with the current slide's notes.
+   * @returns {void}
+   */
+  updateNotesStrip() {
+    if (!this.notesStrip || this.notesStrip.hidden) return;
+    const slide = this.slides[this.currentSlide];
+    const notes = slide ? Array.from(slide.querySelectorAll(".fb-slide__notes")) : [];
+    this.notesStrip.innerHTML = "";
+    if (notes.length === 0) {
+      this.notesStrip.textContent = "No notes on this slide.";
+      return;
+    }
+    this.notesStrip.replaceChildren(...notes.map(copyOf));
+  }
+
+  /**
+   * Whether `key` moves forward (true), back (false), or neither (null).
+   * In a right-to-left deck the arrows swap, so ArrowLeft moves forward.
+   * @param {string} key - The `KeyboardEvent.key` value.
+   * @returns {boolean | null}
+   */
+  isForwardKey(key) {
+    const rtl = this.modal?.getAttribute("dir") === "rtl";
+    switch (key) {
+      case "ArrowRight":
+        return !rtl;
+      case "ArrowLeft":
+        return rtl;
+      case "PageDown":
+      case " ":
+      case "Enter":
+        return true;
+      case "PageUp":
+      case "Backspace":
+        return false;
+      default:
+        return null;
+    }
+  }
+
+  /**
+   * Whether `event` is Space or Enter on a button, a link or a field, which
+   * must keep doing what it does there.
+   * @param {KeyboardEvent} event - The key press.
+   * @returns {boolean}
+   */
+  isActivationKeyOnControl(event) {
+    if (event.key !== " " && event.key !== "Enter" && event.key !== "Backspace") {
+      return false;
+    }
+    const active = document.activeElement;
+    return Boolean(
+      active && active.closest("button, a[href], input, textarea, select, [contenteditable]")
+    );
+  }
+
+  /**
+   * In a frame, with `data-host-messages="true"`: take `slideviewer:goto`
+   * and `slideviewer:reveal-all` from the parent window, and post a
+   * `slideviewer:source` message with the source range of the clicked
+   * element that carries `data-md-start`.
+   * @returns {void}
+   */
+  bindHostMessages() {
+    if (!this.config.hostMessages || window.parent === window) return;
+    window.addEventListener("message", (event) => {
+      if (event.source !== window.parent) return;
+      const data = event.data;
+      if (!data || typeof data !== "object") return;
+      if (data.type === "slideviewer:goto" && Number.isInteger(data.slide)) {
+        this.goTo(data.slide, Number.isInteger(data.fragment) ? data.fragment : 0);
+      } else if (data.type === "slideviewer:reveal-all") {
+        this.revealAll(Boolean(data.on));
+      }
+    });
+    this.slideContent.addEventListener("click", (event) => {
+      const target = /** @type {HTMLElement} */ (event.target);
+      const source = target.closest("[data-md-start]");
+      if (!source) return;
+      window.parent.postMessage(
+        {
+          type: "slideviewer:source",
+          start: parseInt(source.getAttribute("data-md-start") || "", 10),
+          end: parseInt(source.getAttribute("data-md-end") || "", 10),
+          slide: this.currentSlide,
+        },
+        "*"
+      );
+    });
   }
 
   /**
@@ -1363,6 +1731,10 @@ export class SlideViewer {
     // leaving the page (back to the deck gallery).
     if (this.config.standalone && this.config.exitUrl) {
       window.location.href = this.config.exitUrl;
+      return;
+    }
+    // A deck file with no exit address stays open: it is the whole page.
+    if (this.config.standalone) {
       return;
     }
 
@@ -1437,6 +1809,10 @@ export class SlideViewer {
       }
 
       this.slideContent.appendChild(slideClone);
+      // Step through the fragments of the slide on screen only.
+      this.currentFragment = Math.min(this.currentFragment, this.fragmentCount(index));
+      this.fragmentManager.apply(/** @type {Element} */ (slideClone), this.currentFragment);
+      this.updateNotesStrip();
       this.slideInput.value = (index + 1).toString();
       this.mobileManager.updateSlideNumber(index + 1);
       this.slideNumberIndicator.textContent = (index + 1).toString();
@@ -1476,6 +1852,7 @@ export class SlideViewer {
 
       // Announce slide change for screen readers.
       this.announceSlideChange(index + 1, this.slides.length);
+      this.notifySlideChange();
     }, 150);
   }
 
@@ -1486,6 +1863,7 @@ export class SlideViewer {
   nextSlide() {
     if (this.currentSlide < this.slides.length - 1) {
       this.currentSlide++;
+      this.currentFragment = 0;
       this.showSlide(this.currentSlide);
       this.updateProgress();
     } else {
@@ -1501,6 +1879,7 @@ export class SlideViewer {
   previousSlide() {
     if (this.currentSlide > 0) {
       this.currentSlide--;
+      this.currentFragment = 0;
       this.showSlide(this.currentSlide);
       this.updateProgress();
     } else {
@@ -1672,7 +2051,8 @@ export class SlideViewer {
 // Initialize the SlideViewer.
 export function initSlideViewer() {
   try {
-    new SlideViewer();
+    // Kept for a host page: `window.slideViewer.goTo(…)` and the rest.
+    /** @type {any} */ (window).slideViewer = new SlideViewer();
   } catch (error) {
     console.error("SlideViewer initialization failed:", error);
   }

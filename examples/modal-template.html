@@ -17,6 +17,15 @@
     data-content-filter      Additional CSS selector to filter content
     data-slide-title         Title displayed in the slide viewer header
 
+  Pre-split decks (see README, "Pre-split decks"):
+    data-slides="sections"   Each <section class="fb-slide"> child is a slide
+    data-overview="false"    No overview slide first
+    data-standalone="true"   Opens on load; no close button without data-exit-url
+    data-hash="true"         Keeps the place in the address as #/N or #/N.F
+    data-start-slide         The slide (from 1) to open on
+    data-host-messages="true"  Talks to the parent window when framed
+    data-theme="sarde"       Uses the page's --sarde-* colours, no theme picker
+
   Required trigger button (outside this modal):
     <button id="start-slideshow">Start Slideshow</button>
 -->

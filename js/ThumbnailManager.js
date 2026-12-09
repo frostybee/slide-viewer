@@ -20,6 +20,17 @@ export class ThumbnailManager {
    * @returns {void}
    */
   bindEvents() {
+    // A deck without the overview slide has no thumbnails to show.
+    if (!this.slideViewer.config.overview) {
+      for (const button of [this.showThumbnailsBtn, this.showThumbnailsBtnMobile]) {
+        if (button) {
+          button.hidden = true;
+          button.style.display = 'none';
+        }
+      }
+      return;
+    }
+
     // Show thumbnails button event.
     if (this.showThumbnailsBtn) {
       // console.log('Binding click event to show thumbnails button');

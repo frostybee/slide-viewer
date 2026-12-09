@@ -94,8 +94,9 @@ export class TOCManager {
       /** @type {string} */
       let headingLevel = 'h2';
 
-      // Special handling for the preview slide (first slide).
-      if (index === 0) {
+      // Special handling for the preview slide (first slide), when the
+      // deck has one.
+      if (index === 0 && this.slideViewer.config.overview) {
         title = 'Table of Contents';
         headingLevel = 'h1';
       } else if (cacheEntry && cacheEntry.headingText) {

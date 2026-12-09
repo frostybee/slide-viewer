@@ -1,0 +1,48 @@
+<!doctype html>
+<!--
+  A page that frames examples/deck.html and drives it through host messages
+  (`data-host-messages="true"`), as an editor's preview pane does:
+  it sends `slideviewer:goto` and `slideviewer:reveal-all`, and logs the
+  `slideviewer:slidechange` and `slideviewer:source` messages the deck posts.
+  Serve the repository over HTTP and open /examples/host.html.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SlideViewer host example</title>
+<style>
+  body { margin: 0; display: grid; grid-template-columns: 1fr 22rem; height: 100vh; font-family: system-ui, sans-serif; }
+  iframe { border: 0; inline-size: 100%; block-size: 100%; }
+  aside { padding: 1rem; border-inline-start: 1px solid #ccc; overflow: auto; }
+  button { margin-block-end: 0.5rem; }
+  pre { white-space: pre-wrap; font-size: 0.8rem; }
+</style>
+</head>
+<body>
+<iframe id="deck" src="deck.html#/1" title="Deck"></iframe>
+<aside>
+  <button type="button" id="go-3">Go to slide 3, step 1</button>
+  <label><input type="checkbox" id="reveal"> Reveal all fragments</label>
+  <h2>Messages from the deck</h2>
+  <pre id="log"></pre>
+</aside>
+<script type="module">
+  const deck = document.getElementById("deck");
+  const log = document.getElementById("log");
+  /** @type {object[]} Every message from the deck, for tests. */
+  window.received = [];
+  const send = (message) => deck.contentWindow.postMessage(message, "*");
+  document.getElementById("go-3").addEventListener("click", () =>
+    send({ type: "slideviewer:goto", slide: 2, fragment: 1 })
+  );
+  document.getElementById("reveal").addEventListener("change", (event) =>
+    send({ type: "slideviewer:reveal-all", on: event.target.checked })
+  );
+  window.addEventListener("message", (event) => {
+    if (event.source !== deck.contentWindow) return;
+    window.received.push(event.data);
+    log.textContent = `${JSON.stringify(event.data)}\n${log.textContent}`;
+  });
+</script>
+</body>
+</html>

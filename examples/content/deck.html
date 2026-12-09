@@ -1,0 +1,48 @@
+<!-- The slides of examples/deck.html: a pre-split deck as Sarde Maker
+     writes it. Offsets in data-md-start and data-md-end are made up. -->
+<section class="fb-slide" data-md-start="0" data-md-end="40">
+  <h1 data-md-start="0" data-md-end="20">Example deck</h1>
+  <p data-md-start="21" data-md-end="40">Pre-split slides, fragments, notes and a presenter view.</p>
+</section>
+
+<section class="fb-slide" data-md-start="41" data-md-end="200" data-minutes="5">
+  <h2 data-md-start="41" data-md-end="60">What happens on a request?</h2>
+  <ul data-md-start="61" data-md-end="150">
+    <li data-md-start="61" data-md-end="90">The browser sends a request</li>
+    <li class="fb-slide__fragment" data-md-start="91" data-md-end="120">The server runs the route</li>
+    <li class="fb-slide__fragment" data-md-start="121" data-md-end="150">The answer goes back</li>
+  </ul>
+  <aside class="fb-slide__notes" data-md-start="151" data-md-end="200">
+    Ask the class what a route is before the second point.
+  </aside>
+</section>
+
+<section class="fb-slide" data-md-start="201" data-md-end="400" data-minutes="3">
+  <h2 data-md-start="201" data-md-end="220">Steps in a set order</h2>
+  <p data-md-start="221" data-md-end="240">Fragments with an index appear in that order, equal indexes together.</p>
+  <p class="fb-slide__fragment" data-fragment-index="2" data-md-start="241" data-md-end="260">Second (index 2)</p>
+  <p class="fb-slide__fragment" data-fragment-index="1" data-md-start="261" data-md-end="280">First (index 1)</p>
+  <p class="fb-slide__fragment" data-fragment-index="2" data-md-start="281" data-md-end="300">Also second (index 2)</p>
+  <p class="fb-slide__fragment" data-fragment-only="1" data-md-start="301" data-md-end="320">Only at step 1</p>
+  <aside class="fb-slide__notes">Two steps on this slide.</aside>
+</section>
+
+<section class="fb-slide" data-md-start="401" data-md-end="600">
+  <h2 data-md-start="401" data-md-end="420">Code</h2>
+  <pre data-md-start="421" data-md-end="600"><code>$app-&gt;get('/users/{id}', function ($request, $response, $args) {
+    $response-&gt;getBody()-&gt;write("User " . $args['id']);
+    return $response;
+});</code></pre>
+</section>
+
+<section class="fb-slide" data-md-start="601" data-md-end="900">
+  <h2 data-md-start="601" data-md-end="620">A long slide</h2>
+  <p>One.</p><p>Two.</p><p>Three.</p><p>Four.</p><p>Five.</p><p>Six.</p>
+  <p>Seven.</p><p>Eight.</p><p>Nine.</p><p>Ten.</p><p>Eleven.</p><p>Twelve.</p>
+  <p>Thirteen.</p><p>Fourteen.</p><p>Fifteen.</p><p>Sixteen.</p><p>Seventeen.</p>
+  <p>Eighteen.</p><p>Nineteen.</p><p>Twenty.</p>
+</section>
+
+<section class="fb-slide" data-md-start="901" data-md-end="950">
+  <h2 data-md-start="901" data-md-end="920">Questions?</h2>
+</section>

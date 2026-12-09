@@ -46,13 +46,25 @@ export class KeyboardHelpManager {
                 <span class="fb-slide__help-keys">
                   <kbd>←</kbd><kbd>→</kbd>
                 </span>
-                <span class="fb-slide__help-description">Previous/Next slide</span>
+                <span class="fb-slide__help-description">Back/Forward a step: fragment or slide</span>
               </div>
               <div class="fb-slide__help-shortcut">
                 <span class="fb-slide__help-keys">
                   <kbd>Page Up</kbd><kbd>Page Down</kbd>
                 </span>
-                <span class="fb-slide__help-description">Previous/Next slide</span>
+                <span class="fb-slide__help-description">Back/Forward a step: fragment or slide</span>
+              </div>
+              <div class="fb-slide__help-shortcut">
+                <span class="fb-slide__help-keys">
+                  <kbd>Space</kbd><kbd>Enter</kbd>
+                </span>
+                <span class="fb-slide__help-description">Forward a step</span>
+              </div>
+              <div class="fb-slide__help-shortcut">
+                <span class="fb-slide__help-keys">
+                  <kbd>Backspace</kbd>
+                </span>
+                <span class="fb-slide__help-description">Back a step</span>
               </div>
               <div class="fb-slide__help-shortcut">
                 <span class="fb-slide__help-keys">
@@ -113,6 +125,18 @@ export class KeyboardHelpManager {
                   <kbd>Shift</kbd><kbd>B</kbd>
                 </span>
                 <span class="fb-slide__help-description">Toggle bookmarks panel</span>
+              </div>
+              <div class="fb-slide__help-shortcut">
+                <span class="fb-slide__help-keys">
+                  <kbd>N</kbd>
+                </span>
+                <span class="fb-slide__help-description">Show or hide the speaker notes</span>
+              </div>
+              <div class="fb-slide__help-shortcut">
+                <span class="fb-slide__help-keys">
+                  <kbd>P</kbd>
+                </span>
+                <span class="fb-slide__help-description">Open the presenter view</span>
               </div>
             </div>
           </div>

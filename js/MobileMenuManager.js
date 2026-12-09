@@ -66,7 +66,7 @@ export class MobileMenuManager {
       this.prevBtnMobile.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        this.slideViewer.previousSlide();
+        this.slideViewer.retreat();
       });
     }
 
@@ -74,7 +74,7 @@ export class MobileMenuManager {
       this.nextBtnMobile.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        this.slideViewer.nextSlide();
+        this.slideViewer.advance();
       });
     }
 

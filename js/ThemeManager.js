@@ -19,8 +19,15 @@ export class ThemeManager {
       'ocean': 'Ocean'
     };
 
+    /**
+     * A deck written with `data-theme="sarde"` draws in the colours of its
+     * course's theme: the picker and the light/dark toggle do nothing.
+     * @type {boolean}
+     */
+    this.locked = slideViewer.modal?.dataset.theme === 'sarde';
+
     /** @type {string} */
-    this.currentTheme = this.loadTheme();
+    this.currentTheme = this.locked ? 'sarde' : this.loadTheme();
 
     this.bindEvents();
   }
@@ -47,6 +54,7 @@ export class ThemeManager {
    * @returns {void}
    */
   setTheme(theme) {
+    if (this.locked) return;
     if (!this.themes[theme]) {
       console.warn(`Theme "${theme}" not found. Available themes:`, Object.keys(this.themes));
       return;
@@ -130,6 +138,7 @@ export class ThemeManager {
    * @returns {string}
    */
   getEffectiveTheme() {
+    if (this.locked) return 'sarde';
     // Get the light/dark state from ThemeToggleManager
     const themeToggleManager = this.slideViewer.themeToggleManager;
     const isLightMode = themeToggleManager?.getCurrentTheme() === 'light';

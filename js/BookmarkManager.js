@@ -437,13 +437,16 @@ export class BookmarkManager {
   onSlideChange() {
     this.updateUI();
 
-    // Hide bookmark button on slide overview page (slide 0).
+    // Hide bookmark button on slide overview page (slide 0), when the deck
+    // has one.
+    const onOverview =
+      this.slideViewer.config.overview && this.slideViewer.currentSlide === 0;
     if (this.bookmarkBtn) {
-      this.bookmarkBtn.style.display = this.slideViewer.currentSlide === 0 ? 'none' : '';
+      this.bookmarkBtn.style.display = onOverview ? 'none' : '';
     }
 
     // Update thumbnail bookmark indicators if on overview page.
-    if (this.slideViewer.currentSlide === 0) {
+    if (onOverview) {
       this.updateThumbnailBookmarkIndicators();
     }
   }

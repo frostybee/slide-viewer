@@ -1,0 +1,166 @@
+/* Copyright (c) 2024-2026 frostybee. All rights reserved. */
+/*
+ * Pre-split decks: fragments, speaker notes and the notes strip.
+ * Logical properties only, so a right-to-left deck mirrors.
+ */
+
+/* Fragments step only on the slide on screen; a hidden one keeps its room,
+   an `only` one takes none. Thumbnails and the reading mode show all. */
+.fb-slide__stepped .fb-slide__fragment {
+  transition: opacity var(--fb-duration-normal, 200ms) ease;
+}
+
+.fb-slide__stepped .fb-slide__fragment:not(.is-visible) {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.fb-slide__stepped .fb-slide__fragment[data-fragment-only]:not(.is-visible) {
+  display: none;
+}
+
+/* Speaker notes never show on a slide: the notes strip (`n`) and the
+   presenter view show them. */
+#slide-viewer-modal .fb-slide__notes {
+  display: none;
+}
+
+.fb-slide__notes-strip {
+  flex: none;
+  max-block-size: 30%;
+  overflow-y: auto;
+  padding-block: var(--fb-space-md, 0.75rem);
+  padding-inline: var(--fb-space-lg, 1.25rem);
+  border-block-start: 1px solid var(--fb-border-primary);
+  background: var(--fb-surface-secondary);
+  color: var(--fb-text-secondary);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.fb-slide__notes-strip[hidden] {
+  display: none;
+}
+
+/* Right to left: the modal takes `dir` from the page. The other sheets use
+   logical sides; what moves along the x axis is mirrored here. */
+[dir="rtl"] .fb-slide__content.transitioning {
+  transform: translateX(calc(-1 * var(--fb-space-xl)));
+}
+
+[dir="rtl"] .fb-slide__bookmark-panel {
+  transform: translateX(-100%);
+  box-shadow: 4px 0 20px rgba(0, 0, 0, 0.3);
+}
+
+[dir="rtl"] .fb-slide__bookmark-panel:not(.hidden) {
+  transform: translateX(0);
+}
+
+[dir="rtl"] .laser-pointer-toggle input:checked + .laser-pointer-toggle-slider:before {
+  transform: translateX(-26px);
+}
+
+[dir="rtl"] .fb-slide__toc-item-preview {
+  transform: translateX(10px) scale(0.95);
+}
+
+[dir="rtl"] .fb-slide__toc-item-container:hover .fb-slide__toc-item-preview {
+  transform: translateX(0) scale(1);
+}
+
+/* Prev and next arrows point the way the deck runs. */
+[dir="rtl"] #prev-slide svg,
+[dir="rtl"] #next-slide svg,
+[dir="rtl"] #prev-slide-mobile svg,
+[dir="rtl"] #next-slide-mobile svg {
+  transform: scaleX(-1);
+}
+
+/* The presenter view (`p`, a second window): the current slide large, the
+   next step and the notes beside it, the times along the bottom. */
+.fb-slide__presenter {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-areas:
+    "current next"
+    "current notes"
+    "bar bar";
+  gap: var(--fb-space-md, 0.75rem);
+  padding: var(--fb-space-md, 0.75rem);
+  background: var(--fb-surface-secondary);
+  color: var(--fb-text-primary);
+}
+
+.fb-slide__presenter-current,
+.fb-slide__presenter-next,
+.fb-slide__presenter-notes {
+  min-block-size: 0;
+  overflow: auto;
+  border: 1px solid var(--fb-border-primary);
+  border-radius: 0.5rem;
+  background: var(--fb-surface-background);
+  padding: var(--fb-space-md, 0.75rem);
+}
+
+.fb-slide__presenter-current {
+  grid-area: current;
+}
+
+.fb-slide__presenter-next {
+  grid-area: next;
+}
+
+.fb-slide__presenter-next .fb-slide__presenter-slide {
+  font-size: 0.6em;
+}
+
+.fb-slide__presenter-notes {
+  grid-area: notes;
+  font-size: 1.15rem;
+  line-height: 1.5;
+}
+
+.fb-slide__presenter-label {
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--fb-text-secondary);
+}
+
+.fb-slide__presenter-bar {
+  grid-area: bar;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fb-space-lg, 1.25rem);
+  font-size: 1.1rem;
+}
+
+.fb-slide__presenter-elapsed {
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.fb-slide__presenter-plan,
+.fb-slide__presenter-clock {
+  font-variant-numeric: tabular-nums;
+  color: var(--fb-text-secondary);
+}
+
+.fb-slide__presenter-bar button {
+  padding-block: 0.25rem;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--fb-border-primary);
+  border-radius: 0.375rem;
+  background: var(--fb-surface-background);
+  color: var(--fb-text-primary);
+  cursor: pointer;
+}

@@ -758,3 +758,26 @@
     --fb-duration-slow: 0ms;
   }
 }
+
+/* Sarde Theme: the colours of the course's theme, from the `--sarde-*`
+   custom properties a Sarde deck carries. Applied with `data-theme="sarde"`
+   on the modal, which also hides the theme picker. Light only. */
+.fb-slide__theme-sarde {
+  --fb-color-primary-main: var(--sarde-accent, #2a4d8f);
+  --fb-color-secondary-main: var(--sarde-muted, #6b7280);
+  --fb-color-background: #ffffff;
+  --fb-color-surface: var(--sarde-quiet, #f7f7f7);
+  --fb-color-surface-variant: var(--sarde-rule, #c8c8c8);
+  --fb-color-text: var(--sarde-ink, #000000);
+  --fb-color-success: var(--sarde-callouts-tip-fg, #2f7d4f);
+  --fb-color-warning: var(--sarde-callouts-warning-fg, #b7791f);
+  --fb-color-error: var(--sarde-callouts-caution-fg, #b42318);
+  --fb-slide-indicator-text: var(--fb-color-background);
+
+  --fb-text-heading-1: var(--sarde-accent, #2a4d8f);
+  --fb-text-heading-2: var(--sarde-accent, #2a4d8f);
+  --fb-text-heading-3: var(--sarde-ink, #000000);
+  --fb-text-heading-4: var(--sarde-ink, #000000);
+  --fb-text-heading-5: var(--sarde-ink, #000000);
+  --fb-text-heading-6: var(--fb-color-primary-main);
+}
