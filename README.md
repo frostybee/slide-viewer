@@ -4,11 +4,11 @@ SlideViewer turns the content of a web page into a full-screen slide deck in the
 
 It is plain JavaScript and CSS with no dependencies. [Sarde](https://github.com/getsarde/sarde), a static site generator, uses it for its slide decks.
 
-- [Quick start](#quick-start)
+- [Add SlideViewer to a website](#add-slideviewer-to-a-website)
 - [How it works](#how-it-works)
 - [Writing slides](#writing-slides)
 - [Opening and closing the deck](#opening-and-closing-the-deck)
-- [Configuration](#configuration)
+- [Configure the viewer](#configure-the-viewer)
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Controlling the deck from code](#controlling-the-deck-from-code)
 - [Development](#development)
@@ -25,7 +25,7 @@ It is plain JavaScript and CSS with no dependencies. [Sarde](https://github.com/
 - A compact toolbar and menu on small screens
 - Focus trapping, ARIA labels, and screen reader announcements
 
-## Quick start
+## Add SlideViewer to a website
 
 1. Copy `dist/slideviewer.js` and `dist/slideviewer.css` into your site.
 2. Create a page with your content, a start button, and the viewer's markup:
@@ -64,15 +64,30 @@ It is plain JavaScript and CSS with no dependencies. [Sarde](https://github.com/
    data-slide-title="The water cycle"
    ```
 
+   [Configure the viewer](#configure-the-viewer) shows the other options, such as elements to leave out of the slides.
+
 4. Open the page through a web server and select **Start slideshow**.
 
 The deck has three slides: an overview with a thumbnail of each slide, then "Evaporation" and "Condensation".
+
+### Starting the viewer
+
+Loading `slideviewer.js` creates the viewer. There is no constructor to call and no options object: every setting is a `data-*` attribute on `#slide-viewer-modal`. The running viewer is available as `window.slideViewer`, which [code on the page can control](#controlling-the-deck-from-code).
+
+The viewer's markup must be in the page before the script runs, and the content must be there before the deck opens. On a site that adds them with JavaScript, load the script afterwards:
+
+```js
+// After the content and the viewer's markup are in the page
+await import("/slideviewer.js");
+```
+
+### Opening the page from disk
 
 Browsers do not load a JavaScript module file from a page opened from disk. To make a deck that works as a single file, put the contents of `dist/slideviewer.js` and `dist/slideviewer.css` inline in the page. `dist/deck-inline.html` is an example, and `build/inline-example.mjs` shows how to escape the two files.
 
 ## How it works
 
-The script starts by itself when it loads, so there is nothing to call. It needs two things in the page:
+The script needs two things in the page:
 
 - **The markup:** an element with the ID `slide-viewer-modal` that holds the toolbar, panels, and dialogs. The script does not create these. It finds each one by its ID, so keep the IDs and the `fb-slide__` classes when you change the template.
 - **The content:** the first element that matches `data-container-selector`.
@@ -161,11 +176,87 @@ The deck takes its direction from the closest `dir` attribute around the content
 
 Use standalone mode for a page that is only a deck. Without `data-exit-url`, a standalone deck has no close button and stays open.
 
-## Configuration
+## Configure the viewer
 
-Set these attributes on `#slide-viewer-modal`. The defaults apply when an attribute is missing. `examples/modal-template.html` sets its own values for some of them, so check those after you paste it.
+### Passing options
 
-### Content
+Pass options as `data-*` attributes on the `#slide-viewer-modal` element, which is the first element of the pasted template. Keep everything inside the element as it is.
+
+```html
+<div id="slide-viewer-modal" class="fb-slide__modal hidden"
+  data-container-selector="#lesson"
+  data-slide-breakers="h2, hr"
+  data-exclude-elements="script, style, noscript, .comments, .ad, nav"
+  data-slide-title="The water cycle"
+  data-start-slide="2"
+  data-hash="true">
+  <!-- The rest of examples/modal-template.html -->
+</div>
+```
+
+| Option in this example | What it does |
+|------------------------|--------------|
+| `data-container-selector="#lesson"` | Makes slides from the element with the ID `lesson`. |
+| `data-slide-breakers="h2, hr"` | Starts a new slide at each `<h2>` and each `<hr>`. |
+| `data-exclude-elements="…, .comments, .ad, nav"` | Leaves comments, ads, and navigation out of the slides. They stay on the page. |
+| `data-slide-title="The water cycle"` | Sets the title of the overview slide. |
+| `data-start-slide="2"` | Opens on the first content slide instead of the overview. |
+| `data-hash="true"` | Keeps the current slide in the address, so a reader can link to it. |
+
+`data-container-selector`, `data-slide-breakers`, and `data-exclude-elements` take CSS selectors, separated by commas. Your value replaces the default list, so include `script, style, noscript` when you exclude more elements.
+
+Set the options before the script loads. The viewer does not follow later changes to them.
+
+### Setting options from JavaScript
+
+The viewer does not take an options object. To choose options in code, set the same attributes through `dataset`, then load the script:
+
+```js
+const viewer = document.getElementById("slide-viewer-modal");
+viewer.dataset.containerSelector = "#lesson";
+viewer.dataset.excludeElements = "script, style, noscript, .comments, .ad";
+
+await import("/slideviewer.js");
+```
+
+Run this code in a module script, and do not also load `slideviewer.js` with a `<script>` tag. In `dataset`, an attribute name loses `data-` and is written in camel case, so `data-slide-breakers` becomes `slideBreakers`.
+
+### Common setups
+
+An article that readers can also open as slides, with a new slide at each `<h2>` and `<hr>`:
+
+```html
+<div id="slide-viewer-modal" class="fb-slide__modal hidden"
+  data-container-selector="article"
+  data-slide-breakers="h2, hr"
+  data-slide-title="The water cycle">
+  <!-- The rest of examples/modal-template.html -->
+</div>
+```
+
+This page also needs a button with the ID `start-slideshow`.
+
+A page that is only a deck, which opens by itself and returns to a list of lectures when closed:
+
+```html
+<div id="slide-viewer-modal" class="fb-slide__modal hidden"
+  data-container-selector="article"
+  data-slide-breakers="hr"
+  data-slide-title="Lecture 3: The water cycle"
+  data-standalone="true"
+  data-exit-url="/lectures/"
+  data-hash="true">
+  <!-- The rest of examples/modal-template.html -->
+</div>
+```
+
+With `data-hash="true"`, a link such as `/lectures/water-cycle/#/4` opens the deck on its fourth slide.
+
+### All options
+
+The defaults apply when an attribute is missing. `examples/modal-template.html` sets its own values for some of them, so check those after you paste it.
+
+#### Content
 
 | Attribute | Default | Description |
 |-----------|---------|-------------|
@@ -179,7 +270,7 @@ Set these attributes on `#slide-viewer-modal`. The defaults apply when an attrib
 
 The template also has `data-content-filter`, which has no effect.
 
-### Behavior
+#### Behavior
 
 | Attribute | Default | Description |
 |-----------|---------|-------------|
