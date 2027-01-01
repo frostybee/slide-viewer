@@ -397,7 +397,7 @@ node build/examples.mjs         # examples/deck.html and examples/deck-rtl.html
 
 `build/bundle.mjs` runs esbuild through `npx`, which downloads it the first time.
 
-To release a version, update the version in [Loading from a CDN](#loading-from-a-cdn), commit, then tag the commit and push the tag. Do not move a published tag, because the CDN keeps serving the files it has cached.
+To release a version, move the Unreleased entries in [CHANGELOG.md](CHANGELOG.md) under the new version, update the version in [Loading from a CDN](#loading-from-a-cdn), commit, then tag the commit and push the tag. Do not move a published tag, because the CDN keeps serving the files it has cached.
 
 To update the copy in Sarde, commit the rebuilt files here, then run `go run ./tools/slideviewer-vendor` in the Sarde repository.
 
