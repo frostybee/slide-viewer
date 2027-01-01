@@ -4,7 +4,7 @@
 //   node build/bundle.mjs
 //
 // writes `dist/slideviewer.js`, one ES module with no imports, and
-// `dist/slideviewer.css`, every sheet of `css/slideviewer-index.css` in
+// `dist/slideviewer.css`, every sheet of `src/css/slideviewer-index.css` in
 // one. esbuild is fetched by npx the first time; nothing is installed in
 // the repository.
 import { execSync } from "node:child_process";
@@ -23,7 +23,7 @@ function esbuild(args) {
 
 mkdirSync(join(root, "dist"), { recursive: true });
 esbuild([
-  "js/SlideViewer.js",
+  "src/js/SlideViewer.js",
   "--bundle",
   "--format=esm",
   "--minify",
@@ -32,7 +32,7 @@ esbuild([
   "--outfile=dist/slideviewer.js",
 ]);
 esbuild([
-  "css/slideviewer-index.css",
+  "src/css/slideviewer-index.css",
   "--bundle",
   "--minify",
   `"--banner:css=${BANNER}"`,

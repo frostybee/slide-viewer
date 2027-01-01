@@ -368,15 +368,15 @@ It posts these messages to the parent window:
 
 | Path | Contents |
 |------|----------|
-| `js/` | The source, as ES modules. `SlideViewer.js` is the entry point, and each other file handles one feature. |
-| `css/` | The source styles. `slideviewer-index.css` imports the others. |
+| `src/js/` | The source, as ES modules. `SlideViewer.js` is the entry point, and each other file handles one feature. |
+| `src/css/` | The source styles. `slideviewer-index.css` imports the others. |
 | `dist/` | The built files. They are committed, so a site can copy them without a build. |
 | `examples/` | The markup template and example decks. |
 | `build/` | The build scripts, which need Node.js. |
 
 To try a change without building, serve the repository with a local web server and open `examples/deck.html` or `examples/deck-rtl.html`. Both load the source files.
 
-After changing `js/`, `css/`, or `examples/`, rebuild the files that come from them:
+After changing `src/` or `examples/`, rebuild the files that come from them:
 
 ```sh
 node build/bundle.mjs           # dist/slideviewer.js and dist/slideviewer.css

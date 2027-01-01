@@ -76,10 +76,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       ...deck,
       content,
       head:
-        '<link rel="stylesheet" href="../css/slideviewer-index.css">' +
+        '<link rel="stylesheet" href="../src/css/slideviewer-index.css">' +
         (deck.style ? `
 <style>${deck.style}</style>` : ""),
-      scripts: '<script type="module" src="../js/SlideViewer.js"></script>',
+      scripts: '<script type="module" src="../src/js/SlideViewer.js"></script>',
     });
     writeFileSync(join(root, "examples", deck.file), html);
     console.log(`examples/${deck.file}`);
