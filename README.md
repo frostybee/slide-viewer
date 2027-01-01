@@ -1,130 +1,110 @@
 # SlideViewer
 
-A zero-dependency, vanilla JavaScript component that converts web page content into an interactive slide presentation. Built with native ES modules and CSS custom properties.
+SlideViewer turns the content of a web page into a full-screen slide deck in the browser. Write a normal page, mark where each slide starts with headings or horizontal rules, and the viewer adds navigation, search, themes, and the rest.
+
+It is plain JavaScript and CSS with no dependencies. [Sarde](https://github.com/getsarde/sarde), a static site generator, uses it for its slide decks.
+
+- [Quick start](#quick-start)
+- [How it works](#how-it-works)
+- [Writing slides](#writing-slides)
+- [Opening and closing the deck](#opening-and-closing-the-deck)
+- [Configuration](#configuration)
+- [Keyboard shortcuts](#keyboard-shortcuts)
+- [Controlling the deck from code](#controlling-the-deck-from-code)
+- [Development](#development)
 
 ## Features
 
-- Splits page content into slides at configurable breakpoints (headings, horizontal rules), or takes slides already split into `<section>` elements
-- Fragments revealed one step at a time, speaker notes, and a presenter view in a second window
-- Right-to-left decks: the layout and the arrow keys follow the page's `dir`
-- Table of contents sidebar with slide navigation
-- In-slide search with highlighting
-- Reading mode (scrollable single-page view)
-- 6 color themes (Default, Dracula, GitHub, Discord, One Dark, Ocean) with light/dark variants
-- Bookmarks with per-page persistence
-- Laser pointer / annotation tool with freehand, circle, rectangle, and line shapes
-- Font size adjustment (60% to 500%)
-- Fullscreen support
-- Thumbnail overview grid
-- Mobile-responsive with dropdown menu
-- Keyboard shortcuts (press `?` to see all)
-- ARIA labels, focus trapping, and screen reader announcements
+- Slides made from the page's own content, or from `<section>` elements that are already split
+- Table of contents, thumbnail overview, and search with highlighted matches
+- Fragments that appear one step at a time, speaker notes, and a presenter view in a second window
+- Reading mode, which shows the whole deck as one scrolling page
+- Six color themes, each with a light and a dark variant
+- Bookmarks, text size from 60% to 500%, fullscreen, and a laser pointer that draws on slides
+- Right-to-left decks
+- A compact toolbar and menu on small screens
+- Focus trapping, ARIA labels, and screen reader announcements
 
-## Files
+## Quick start
 
-### JavaScript (`js/`)
+1. Copy `dist/slideviewer.js` and `dist/slideviewer.css` into your site.
+2. Create a page with your content, a start button, and the viewer's markup:
 
-| File | Description |
-|------|-------------|
-| `SlideViewer.js` | Main orchestrator. Parses content into slides, handles navigation. |
-| `BookmarkManager.js` | Per-URL bookmark persistence via localStorage |
-| `FontManager.js` | Font size adjustment with CSS custom property `--font-scale` |
-| `FullscreenManager.js` | Cross-browser Fullscreen API wrapper |
-| `KeyboardHelpManager.js` | `?`-triggered keyboard shortcuts modal |
-| `LaserPointerManager.js` | Canvas-based annotation overlay |
-| `MobileMenuManager.js` | Mobile dropdown menu and compact navigation |
-| `ReadingModeManager.js` | Toggle between paginated slides and scroll view |
-| `SearchManager.js` | Slide search with debounced input and match highlighting |
-| `ThemeManager.js` | Named theme management with light/dark variants |
-| `ThemeToggleManager.js` | Independent light/dark toggle |
-| `ThemeUIController.js` | Theme selector dropdown and mobile cycle button |
-| `ThumbnailManager.js` | Slide overview grid |
-| `TOCManager.js` | Table of contents sidebar for both slide and reading modes |
-| `FragmentManager.js` | Fragments of the slide on screen, step by step |
-| `PresenterManager.js` | Presenter view in a second window, kept in step with the deck |
+   ```html
+   <!doctype html>
+   <html lang="en">
+   <head>
+     <meta charset="utf-8">
+     <title>The water cycle</title>
+     <link rel="stylesheet" href="slideviewer.css">
+   </head>
+   <body>
+     <button type="button" id="start-slideshow">Start slideshow</button>
 
-### CSS (`css/`)
+     <article>
+       <h2>Evaporation</h2>
+       <p>The sun heats water, which rises as vapor.</p>
 
-| File | Description |
-|------|-------------|
-| `slideviewer-index.css` | Aggregator (import this one file to get everything) |
-| `slideviewer.css` | Layout, typography, navigation, and core styles |
-| `slideviewer-themes.css` | Theme definitions and CSS custom properties |
-| `slideviewer-modals.css` | Search, go-to-slide, laser pointer, and keyboard help modals |
-| `slideviewer-toc.css` | Table of contents sidebar styles |
-| `slideviewer-bookmarks.css` | Bookmark panel and indicators |
-| `slideviewer-decks.css` | Fragments, speaker notes, the presenter view, right-to-left motion |
+       <h2>Condensation</h2>
+       <p>The vapor cools and forms clouds.</p>
+     </article>
 
-### Bundle (`dist/`) and examples
+     <!-- Paste the contents of examples/modal-template.html here. -->
 
-| File | Description |
-|------|-------------|
-| `dist/slideviewer.js` | The whole viewer as one ES module with no imports, made by `build/bundle.mjs` |
-| `dist/slideviewer.css` | Every sheet in one file |
-| `dist/deck-inline.html` | The example deck as one file, for opening from disk (`build/inline-example.mjs`) |
-| `examples/deck.html`, `examples/deck-rtl.html` | Pre-split example decks, made from `examples/content/` by `build/examples.mjs` |
-| `examples/host.html` | A page that frames `deck.html` and drives it with host messages |
+     <script type="module" src="slideviewer.js"></script>
+   </body>
+   </html>
+   ```
 
-## Usage
+3. In the pasted markup, set the attributes of `#slide-viewer-modal` that describe your page:
 
-### 1. Include the CSS
+   ```html
+   data-container-selector="article"
+   data-slide-breakers="h2"
+   data-slide-title="The water cycle"
+   ```
 
-```html
-<link rel="stylesheet" href="path/to/slideviewer/css/slideviewer-index.css">
-```
+4. Open the page through a web server and select **Start slideshow**.
 
-Or via CSS `@import`:
-```css
-@import "path/to/slideviewer/css/slideviewer-index.css";
-```
+The deck has three slides: an overview with a thumbnail of each slide, then "Evaporation" and "Condensation".
 
-### 2. Add the modal markup
+Browsers do not load a JavaScript module file from a page opened from disk. To make a deck that works as a single file, put the contents of `dist/slideviewer.js` and `dist/slideviewer.css` inline in the page. `dist/deck-inline.html` is an example, and `build/inline-example.mjs` shows how to escape the two files.
 
-Copy the template from `examples/modal-template.html` into your page. Customize the `data-*` attributes on `#slide-viewer-modal`:
+## How it works
 
-| Attribute | Default | Description |
-|-----------|---------|-------------|
-| `data-container-selector` | `.sl-markdown-content, main .content, article` | CSS selector for the content element to convert |
-| `data-slide-breakers` | `hr, h1, h2, h3` | Elements that mark slide boundaries |
-| `data-exclude-elements` | `script, style, noscript` | Elements to strip from slides |
-| `data-include-starlight` | `true` | Include Starlight-style fallback selectors |
-| `data-content-filter` | (empty) | Additional content filter selector |
-| `data-slide-title` | `Slide Viewer Component` | Title for the presentation |
+The script starts by itself when it loads, so there is nothing to call. It needs two things in the page:
 
-### 3. Add a trigger button
+- **The markup:** an element with the ID `slide-viewer-modal` that holds the toolbar, panels, and dialogs. The script does not create these. It finds each one by its ID, so keep the IDs and the `fb-slide__` classes when you change the template.
+- **The content:** the first element that matches `data-container-selector`.
 
-```html
-<button id="start-slideshow">Start Slideshow</button>
-```
+When the deck opens for the first time, the viewer:
 
-### 4. Load the JavaScript
+1. Copies the content. The page itself does not change.
+2. Removes the elements that match `data-exclude-elements` from the copy.
+3. Splits the copy into slides.
+4. Adds an overview slide at the start, unless `data-overview="false"`.
+5. Builds the table of contents and the search data.
 
-```html
-<script type="module">
-  async function initSlideViewer() {
-    const { SlideViewer } = await import('path/to/slideviewer/js/SlideViewer.js');
-  }
+Because slides are copies, event listeners that a script added to the original elements do not work inside the deck. A page can have one viewer.
 
-  document.addEventListener('DOMContentLoaded', () => {
-    const modal = document.getElementById('slide-viewer-modal');
-    const startButton = document.getElementById('start-slideshow');
-    if (modal && startButton) {
-      initSlideViewer();
-    }
-  });
-</script>
-```
+## Writing slides
 
-## Pre-split decks
+### Splitting a page
 
-An app that writes the deck itself, such as Sarde Maker, gives each slide as
-a `<section class="fb-slide">` directly inside the container and turns on
-the options it needs with `data-*` attributes on `#slide-viewer-modal`.
-Without these attributes the viewer splits the page as before.
+`data-slide-breakers` is a list of selectors, separated by commas. Each matching element starts a new slide:
+
+- A heading becomes the first element of the slide it starts.
+- Any other element, such as `<hr>`, only marks the boundary and does not appear.
+
+Only the direct children of the content element are checked, so a heading inside a `<div>` does not start a slide. Content before the first match becomes its own slide, and empty slides are dropped. When nothing matches, the whole content is one slide.
+
+### Pre-split decks
+
+An app that generates the deck can write each slide itself. Set `data-slides="sections"` and make each slide a `<section class="fb-slide">` directly inside the container:
 
 ```html
 <div class="deck-source" hidden>
-  <section class="fb-slide" data-md-start="0" data-md-end="120" data-minutes="5">
+  <section class="fb-slide" data-minutes="5">
     <h2>What happens on a request?</h2>
     <ul>
       <li>The browser sends a request</li>
@@ -133,105 +113,172 @@ Without these attributes the viewer splits the page as before.
     <aside class="fb-slide__notes">Ask what a route is.</aside>
   </section>
 </div>
+
 <div id="slide-viewer-modal" class="fb-slide__modal hidden"
   data-container-selector=".deck-source"
-  data-slides="sections" data-overview="false" data-standalone="true"
-  data-hash="true" data-host-messages="true" data-theme="sarde">
-  …the rest of examples/modal-template.html…
+  data-slides="sections"
+  data-overview="false"
+  data-standalone="true">
+  <!-- The rest of examples/modal-template.html -->
 </div>
 ```
 
+### Fragments
+
+Add the class `fb-slide__fragment` to an element to reveal it at a later step of its slide. Fragments work in both kinds of deck.
+
 | Attribute | Effect |
 |-----------|--------|
-| `data-slides="sections"` | Each direct `<section class="fb-slide">` child of the container is one slide, kept whole with its attributes |
-| `data-overview="false"` | No overview slide first, so slide indices match the sections; the thumbnails button is hidden |
-| `data-standalone="true"` | Opens on load; with no `data-exit-url`, the close button is hidden and the deck stays open |
-| `data-hash="true"` | Keeps the place in the address as `#/N` or `#/N.F` (slide and fragment, from 1), opens there, and follows edits to the address |
-| `data-start-slide` | The slide (from 1) to open on when the address names none |
-| `data-host-messages="true"` | In a frame, takes commands from the parent window and posts every move to it (below) |
-| `data-theme="sarde"` | Draws in the `--sarde-*` colours of the page and hides the theme picker and the light/dark toggle |
+| None | The fragments of a slide appear at steps 1, 2, 3, and so on, in document order. |
+| `data-fragment-index="2"` | The fragment appears at step 2. Fragments with the same index appear together. |
+| `data-fragment-only="2"` | The element shows at step 2 only and takes no room at the others. `"2-3"` sets a range, and `"2-"` means from step 2 on. |
 
-**Fragments:** an element with the class `fb-slide__fragment` appears at a
-step of its slide. Without `data-fragment-index` the fragments take steps
-1, 2, 3, … in document order; with it, every fragment of that index appears
-at that step. `data-fragment-only="2"`, `"2-3"` or `"2-"` shows an element at
-those steps only, taking no room at the others. The progress bar counts
-steps; thumbnails, the reading mode and the search show every fragment.
+The progress bar counts steps. Thumbnails, reading mode, and search include every fragment.
 
-**Speaker notes:** `<aside class="fb-slide__notes">` never shows on the slide
-and is left out of the search. `N` shows the current slide's notes in a strip
-under it.
+### Speaker notes
 
-**Presenter view:** `P` opens a second window with the current slide, the
-next step, the notes, the elapsed time, the clock, and, when slides carry
-`data-minutes`, the time planned up to this slide. The two windows stay at the
-same place: keys work in either. They talk over a `BroadcastChannel` and by
-`postMessage`, so the view also works from a deck opened as a file.
+Put notes in `<aside class="fb-slide__notes">`. The deck never shows them on the slide, and search leaves them out. Press `N` to show the current slide's notes in a strip below it.
 
-**Right to left:** the viewer takes `dir` from the closest element around the
-container that has one, or from `<html>`. In a right-to-left deck the layout
-mirrors and the Left arrow moves forward.
+The deck hides notes only inside the viewer. If the original content is visible on the page, hide them there with your own CSS.
 
-### Host API
+### Presenter view
 
-`window.slideViewer` is the viewer. A host page can call:
+In a pre-split deck, press `P` to open a second window with the current slide, the next step, the notes, the elapsed time, and the clock. When slides have `data-minutes`, it also shows the time planned up to the current slide. Moving in either window moves both.
+
+The browser must allow the page to open a window. The presenter view also works in a deck opened from disk.
+
+### Right-to-left decks
+
+The deck takes its direction from the closest `dir` attribute around the content, or from `<html>`. In a right-to-left deck the layout is mirrored and the left arrow key moves forward.
+
+## Opening and closing the deck
+
+| | With a start button | Standalone |
+|---|---|---|
+| **Set up with** | An element with the ID `start-slideshow` | `data-standalone="true"` |
+| **Opens** | When the reader selects the button, in fullscreen | When the page loads |
+| **Closes** | Back to the page | Goes to `data-exit-url` |
+
+Use standalone mode for a page that is only a deck. Without `data-exit-url`, a standalone deck has no close button and stays open.
+
+## Configuration
+
+Set these attributes on `#slide-viewer-modal`. The defaults apply when an attribute is missing. `examples/modal-template.html` sets its own values for some of them, so check those after you paste it.
+
+### Content
+
+| Attribute | Default | Description |
+|-----------|---------|-------------|
+| `data-container-selector` | `.sl-markdown-content, main .content, article` | Selector of the element to turn into slides. |
+| `data-slide-breakers` | `hr, h1, h2, h3` | Elements that start a new slide. |
+| `data-exclude-elements` | `script, style, noscript` | Elements to leave out of the slides. |
+| `data-include-starlight` | `true` | When the container is not found, try the selectors `.sl-markdown-content`, `main .content`, `article`, `main`, and `.content`. |
+| `data-slides` | (none) | `sections` takes each `<section class="fb-slide">` as a slide. See [Pre-split decks](#pre-split-decks). |
+| `data-overview` | `true` | `false` leaves out the overview slide, so slide numbers match the content, and hides the thumbnails button. |
+| `data-slide-title` | `Slide Viewer Component` | Title of the overview slide. |
+
+The template also has `data-content-filter`, which has no effect.
+
+### Behavior
+
+| Attribute | Default | Description |
+|-----------|---------|-------------|
+| `data-standalone` | `false` | `true` opens the deck when the page loads. |
+| `data-exit-url` | (none) | Where closing a standalone deck goes. |
+| `data-start-slide` | `1` | The slide to open on, counting from 1. |
+| `data-hash` | `false` | `true` keeps the position in the address as `#/N`, or `#/N.F` with a fragment step. The deck opens there and follows changes to the address. |
+| `data-theme` | (none) | `sarde` takes the deck's colors from the page's `--sarde-*` CSS variables, and hides the theme picker and the light/dark button. |
+| `data-host-messages` | `false` | `true` exchanges messages with the parent window when the page is in a frame. See [From a parent window](#from-a-parent-window). |
+
+### Saved settings
+
+The viewer keeps the reader's theme, light/dark choice, text size, laser pointer settings, and bookmarks in `localStorage`. Bookmarks are saved per page path. The other settings apply to every deck on the same site.
+
+## Keyboard shortcuts
+
+| Key | Action |
+|-----|--------|
+| `Arrow Right`, `Page Down`, `Space`, `Enter` | Next fragment or slide |
+| `Arrow Left`, `Page Up`, `Backspace` | Previous fragment or slide |
+| `Home` / `End` | First / last slide |
+| `G` | Go to a slide number |
+| `/`, `F` | Search |
+| `T` | Next theme |
+| `B` | Bookmark the current slide |
+| `Shift+B` | Show or hide the bookmarks panel |
+| `L` | Turn the laser pointer on or off |
+| `S` | Laser pointer settings, while the pointer is on |
+| `N` | Show or hide the speaker notes |
+| `P` | Open the presenter view, in a pre-split deck |
+| `?` | Show the shortcuts |
+| `Escape` | Close the open dialog, or the deck |
+
+The left and right arrow keys swap in a right-to-left deck.
+
+`Space`, `Enter`, and `Backspace` do not change the slide while a button, link, or field has the focus. `Space` and `Enter` activate a focused button or link instead. The deck opens with the focus on the close button, so use the arrow keys or `Page Down` to start.
+
+## Controlling the deck from code
+
+### From the same page
+
+The viewer is available as `window.slideViewer`. Call `goTo` and `revealAll` after the deck has opened.
 
 | Call | Effect |
 |------|--------|
-| `current()` | `{slide, fragment, slides}`: the slide (from 0), the fragment step, and the number of slides |
-| `goTo(slide, fragment = 0)` | Shows that slide at that step |
-| `revealAll(on)` | Shows every slide as at its last step, as an editor preview does, or steps again |
+| `openSlideshow()` | Opens the deck. |
+| `closeSlideshow()` | Closes the deck, as the close button does. |
+| `current()` | Returns `{slide, fragment, slides}`: the slide, counting from 0, the fragment step, and the number of slides. |
+| `goTo(slide, fragment = 0)` | Shows a slide, counting from 0, at a fragment step. |
+| `revealAll(on)` | `true` shows every slide as at its last step. `false` goes back to showing fragments one by one. |
 
-Every move dispatches `slideviewer:slidechange` on `document`, with the detail
-`{slide, fragment, fragments, slides}`.
+Every move sends a `slideviewer:slidechange` event on `document`:
 
-With `data-host-messages="true"` in a frame, the deck accepts these messages
-from the parent window:
+```js
+document.addEventListener("slideviewer:slidechange", (event) => {
+  const { slide, slides } = event.detail;
+  console.log(`Slide ${slide + 1} of ${slides}`);
+});
+```
+
+`event.detail` holds `slide`, `fragment`, `slides`, and `fragments`, the number of fragment steps on the slide.
+
+### From a parent window
+
+With `data-host-messages="true"`, a deck in a frame accepts these messages from its parent window:
 
 - `{type: "slideviewer:goto", slide, fragment}`
 - `{type: "slideviewer:reveal-all", on}`
 
-It posts these to the parent window:
+It posts these messages to the parent window:
 
-- `{type: "slideviewer:slidechange", slide, fragment, fragments, slides}` after every move
-- `{type: "slideviewer:source", start, end, slide}` when a click lands in an element with `data-md-start`, giving the nearest such element's `data-md-start` and `data-md-end`
+- `{type: "slideviewer:slidechange", slide, fragment, fragments, slides}` after every move.
+- `{type: "slideviewer:source", start, end, slide}` when the reader clicks an element that has `data-md-start`, or is inside one. `start` and `end` are the values of its `data-md-start` and `data-md-end`, which an editor can use to find the matching source text.
 
-`examples/host.html` drives `examples/deck.html` this way.
+`examples/host.html` controls `examples/deck.html` this way.
 
-### Building the bundle
+## Development
 
-A deck saved as one HTML file cannot load modules from other files, so it
-inlines the bundle. Rebuild it after changing `js/` or `css/`:
+| Path | Contents |
+|------|----------|
+| `js/` | The source, as ES modules. `SlideViewer.js` is the entry point, and each other file handles one feature. |
+| `css/` | The source styles. `slideviewer-index.css` imports the others. |
+| `dist/` | The built files. They are committed, so a site can copy them without a build. |
+| `examples/` | The markup template and example decks. |
+| `build/` | The build scripts, which need Node.js. |
+
+To try a change without building, serve the repository with a local web server and open `examples/deck.html` or `examples/deck-rtl.html`. Both load the source files.
+
+After changing `js/`, `css/`, or `examples/`, rebuild the files that come from them:
 
 ```sh
-node build/bundle.mjs           # dist/slideviewer.js, dist/slideviewer.css
+node build/bundle.mjs           # dist/slideviewer.js and dist/slideviewer.css
 node build/inline-example.mjs   # dist/deck-inline.html
-node build/examples.mjs         # examples/deck.html, examples/deck-rtl.html
+node build/examples.mjs         # examples/deck.html and examples/deck-rtl.html
 ```
 
-`build/bundle.mjs` runs esbuild through `npx`, which downloads it the first
-time; the repository installs nothing.
+`build/bundle.mjs` runs esbuild through `npx`, which downloads it the first time.
 
-## Keyboard Shortcuts
-
-| Key | Action |
-|-----|--------|
-| `Arrow Left/Right` | Back/Forward a step: the next fragment, else the next slide (swapped in a right-to-left deck) |
-| `Page Up/Page Down` | Back/Forward a step |
-| `Space`, `Enter` | Forward a step |
-| `Backspace` | Back a step |
-| `N` | Show or hide the speaker notes |
-| `P` | Open the presenter view (pre-split decks) |
-| `Home/End` | First/Last slide |
-| `G` | Go to slide number |
-| `/`, `F` | Open search |
-| `L` | Toggle laser pointer |
-| `S` | Toggle laser pointer settings |
-| `B` | Toggle bookmark on current slide |
-| `Shift+B` | Toggle bookmark panel |
-| `T` | Cycle theme |
-| `?` | Show keyboard shortcuts |
-| `Escape` | Close viewer / Close modal |
+To update the copy in Sarde, commit the rebuilt files here, then run `go run ./tools/slideviewer-vendor` in the Sarde repository.
 
 ## License
 
