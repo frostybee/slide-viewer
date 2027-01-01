@@ -215,7 +215,7 @@ The viewer keeps the reader's theme, light/dark choice, text size, laser pointer
 
 The left and right arrow keys swap in a right-to-left deck.
 
-`Space`, `Enter`, and `Backspace` do not change the slide while a button, link, or field has the focus. `Space` and `Enter` activate a focused button or link instead. The deck opens with the focus on the close button, so use the arrow keys or `Page Down` to start.
+`Space`, `Enter`, and `Backspace` do not change the slide while a button, link, or field has the focus. `Space` and `Enter` activate a focused button or link instead.
 
 ## Controlling the deck from code
 

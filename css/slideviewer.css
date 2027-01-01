@@ -1629,6 +1629,12 @@
   white-space: nowrap;
 }
 
+/* The deck takes the focus when it opens. A ring around the whole screen
+   would not point at anything. */
+#slide-viewer-modal:focus {
+  outline: none;
+}
+
 /* High Contrast Focus for Better Visibility */
 .fb-slide__nav-btn:focus,
 .fb-slide__compact-btn:focus,

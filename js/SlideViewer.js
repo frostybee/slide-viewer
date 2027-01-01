@@ -307,6 +307,7 @@ export class SlideViewer {
     if (this.modal) {
       this.modal.setAttribute("role", "dialog");
       this.modal.setAttribute("aria-modal", "true");
+      this.modal.setAttribute("tabindex", "-1"); // Takes the focus on open.
       this.modal.setAttribute("aria-labelledby", "slideshow-title");
       this.modal.setAttribute("aria-describedby", "slideshow-description");
     }
@@ -459,7 +460,10 @@ export class SlideViewer {
 
     if (event.shiftKey) {
       // Shift + Tab
-      if (document.activeElement === this.firstFocusableElement) {
+      if (
+        document.activeElement === this.firstFocusableElement ||
+        document.activeElement === this.modal
+      ) {
         event.preventDefault();
         this.lastFocusableElement.focus();
       }
@@ -1451,17 +1455,14 @@ export class SlideViewer {
     // Add focus trap event listener.
     this.modal.addEventListener("keydown", this.boundTrapFocus);
 
-    // Focus the first focusable element or close button.
+    // Focus the deck itself.
     setTimeout(() => {
       this.nextBtn.style.pointerEvents = "auto";
       this.prevBtn.style.pointerEvents = "auto";
 
-      // Set initial focus to close button for immediate accessibility.
-      if (this.closeBtn) {
-        this.closeBtn.focus();
-      } else if (this.firstFocusableElement) {
-        this.firstFocusableElement.focus();
-      }
+      // Focus the dialog and not one of its buttons: Space and Enter press
+      // a focused button, and here they must go to the next slide.
+      this.modal.focus({ preventScroll: true });
     }, 200);
 
     // A deck file with nowhere to go back to has no close button.
