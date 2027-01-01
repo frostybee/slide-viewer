@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const ESBUILD = "esbuild@0.24.2";
-const BANNER = "/* SlideViewer. Copyright (c) 2024-2026 frostybee. All rights reserved. */";
+const BANNER = "/* SlideViewer. Copyright (c) 2024-2026 frostybee. MIT License. */";
 
 /** Runs esbuild with `args`, fixed strings, from the repository root. */
 function esbuild(args) {

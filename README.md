@@ -224,8 +224,7 @@ time; the repository installs nothing.
 | `P` | Open the presenter view (pre-split decks) |
 | `Home/End` | First/Last slide |
 | `G` | Go to slide number |
-| `/` | Open search |
-| `F` | Toggle fullscreen |
+| `/`, `F` | Open search |
 | `L` | Toggle laser pointer |
 | `S` | Toggle laser pointer settings |
 | `B` | Toggle bookmark on current slide |
@@ -233,3 +232,7 @@ time; the repository installs nothing.
 | `T` | Cycle theme |
 | `?` | Show keyboard shortcuts |
 | `Escape` | Close viewer / Close modal |
+
+## License
+
+MIT. See [LICENSE](LICENSE).

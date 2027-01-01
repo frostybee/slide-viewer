@@ -1,4 +1,4 @@
-// Copyright (c) 2024-2026 frostybee. All rights reserved.
+// Copyright (c) 2024-2026 frostybee. MIT License.
 // @ts-check
 /**
  * ThemeToggleManager - Manages independent light/dark theme toggle for slide viewer
