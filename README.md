@@ -44,7 +44,7 @@ SlideViewer is plain JavaScript and CSS with no dependencies. [Sarde](https://gi
 
 ## Add SlideViewer to a website
 
-1. Copy `dist/slideviewer.js` and `dist/slideviewer.css` into your site.
+1. Copy `dist/slideviewer.js` and `dist/slideviewer.css` into your site, or [load them from a CDN](#loading-from-a-cdn).
 2. Create a page with your content, a start button, and the viewer's markup:
 
    ```html
@@ -86,6 +86,17 @@ SlideViewer is plain JavaScript and CSS with no dependencies. [Sarde](https://gi
 4. Open the page through a web server and select **Start slideshow**.
 
 The deck has three slides: an overview with a thumbnail of each slide, then "Evaporation" and "Condensation".
+
+### Loading from a CDN
+
+jsDelivr serves the built files from this repository, so a page can use them without copying them:
+
+```html
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/frostybee/slide-viewer@v1.1.0/dist/slideviewer.css">
+<script type="module" src="https://cdn.jsdelivr.net/gh/frostybee/slide-viewer@v1.1.0/dist/slideviewer.js"></script>
+```
+
+The address names a version, so the files stay the same until you change it. The page still needs the markup from `examples/modal-template.html`. Use the template of the same version.
 
 ### Starting the viewer
 
@@ -385,6 +396,8 @@ node build/examples.mjs         # examples/deck.html and examples/deck-rtl.html
 ```
 
 `build/bundle.mjs` runs esbuild through `npx`, which downloads it the first time.
+
+To release a version, update the version in [Loading from a CDN](#loading-from-a-cdn), commit, then tag the commit and push the tag. Do not move a published tag, because the CDN keeps serving the files it has cached.
 
 To update the copy in Sarde, commit the rebuilt files here, then run `go run ./tools/slideviewer-vendor` in the Sarde repository.
 
