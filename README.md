@@ -1,8 +1,25 @@
-# SlideViewer
+<h1 align="center">SlideViewer</h1>
 
-SlideViewer turns the content of a web page into a full-screen slide deck in the browser. Write a normal page, mark where each slide starts with headings or horizontal rules, and the viewer adds navigation, search, themes, and the rest.
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/JavaScript-ES_modules-f7df1e" alt="JavaScript: ES modules">
+  <img src="https://img.shields.io/badge/Dependencies-none-brightgreen" alt="Dependencies: none">
+</p>
 
-It is plain JavaScript and CSS with no dependencies. [Sarde](https://github.com/getsarde/sarde), a static site generator, uses it for its slide decks.
+<p align="center">
+  <a href="#add-slideviewer-to-a-website"><strong>Get started</strong></a> &middot;
+  <a href="#configure-the-viewer">Options</a> &middot;
+  <a href="#writing-slides">Writing slides</a> &middot;
+  <a href="#keyboard-shortcuts">Keyboard shortcuts</a>
+</p>
+
+<p align="center">
+  Turns the content of a web page into a full-screen slide deck in the browser. Write a normal page, mark where each slide starts with headings or horizontal rules, and the viewer adds navigation, search, and themes.
+</p>
+
+SlideViewer is plain JavaScript and CSS with no dependencies. [Sarde](https://github.com/getsarde/sarde), a static site generator, uses it for its slide decks.
+
+## Contents
 
 - [Add SlideViewer to a website](#add-slideviewer-to-a-website)
 - [How it works](#how-it-works)
@@ -373,4 +390,8 @@ To update the copy in Sarde, commit the rebuilt files here, then run `go run ./t
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+SlideViewer is released under the [MIT License](LICENSE). Copyright (c) 2024-2026 FrostyBee.
+
+You can use, change, and redistribute it for free, including in commercial and closed-source projects. Keep the copyright and license notice in copies of the code. `dist/slideviewer.js` and `dist/slideviewer.css` start with a short comment that names the copyright holder and the license, so leave that comment in place and include the [LICENSE](LICENSE) file when you redistribute them.
+
+The software comes without a warranty. The LICENSE file has the full terms.
